@@ -1,0 +1,6 @@
+{
+  "name": "SpeakEasy",
+  "description": "Instant translation studio for text, voice, and bilingual conversation.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

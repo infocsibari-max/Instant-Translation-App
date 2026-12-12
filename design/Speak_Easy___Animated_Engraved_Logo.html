@@ -1,0 +1,461 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SpeakEasy — Animated Engraved Logo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 512px;
+      height: 512px;
+      overflow: hidden;
+      background: #ffffff;
+      font-family: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    .logo-canvas {
+      position: relative;
+      width: 512px;
+      height: 512px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 38%, #ffffff 0%, #fafbff 66%, #f1f5f9 100%);
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    /* Interactive cursor light + brushed metallic sheen */
+    .cursor-light {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(
+          260px circle at var(--mx, 50%) var(--my, 38%),
+          rgba(124, 58, 237, 0.1),
+          rgba(20, 184, 166, 0.06) 40%,
+          transparent 72%
+        ),
+        linear-gradient(
+          var(--shine-angle, 118deg),
+          transparent 24%,
+          rgba(255, 255, 255, 0.72) 44%,
+          rgba(226, 232, 240, 0.45) 50%,
+          rgba(255, 255, 255, 0.65) 54%,
+          transparent 74%
+        );
+      background-size: 100% 100%, 220% 220%;
+      background-position: center, var(--shine-pos, 50%) var(--shine-pos-y, 50%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      z-index: 1;
+    }
+
+    .logo-canvas:hover .cursor-light {
+      opacity: 1;
+    }
+
+    /* Ambient iridescent prism glow behind emblem */
+    .aura {
+      position: absolute;
+      top: 39%;
+      left: 50%;
+      width: 300px;
+      height: 240px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 34% 48%, rgba(45, 212, 191, 0.22), transparent 55%),
+        radial-gradient(circle at 68% 48%, rgba(251, 146, 60, 0.18), transparent 55%),
+        radial-gradient(circle at 50% 50%, rgba(124, 58, 237, 0.18), transparent 65%);
+      filter: blur(26px);
+      animation: auraPulse 5.2s ease-in-out infinite;
+      pointer-events: none;
+      z-index: 1;
+      transition: opacity 0.35s ease, filter 0.35s ease;
+    }
+
+    .logo-canvas:hover .aura {
+      filter: blur(22px);
+      opacity: 1;
+    }
+
+    /* Acoustic pulse rings */
+    .pulse-ring {
+      position: absolute;
+      top: 39%;
+      left: 50%;
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(13, 148, 136, 0.16);
+      transform: translate(-50%, -50%) scale(0.8);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 1;
+      animation: acousticRipple 4.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    .pulse-ring.delay {
+      border-color: rgba(109, 40, 217, 0.15);
+      animation-delay: 2.2s;
+    }
+
+    /* Click-triggered burst ring */
+    .tap-ring {
+      position: absolute;
+      top: 39%;
+      left: 50%;
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      border: 2px solid rgba(109, 40, 217, 0.42);
+      transform: translate(-50%, -50%) scale(0.75);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .tap-ring.active {
+      animation: tapBurst 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Centered lockup with 3D hover tilt */
+    .lockup {
+      position: relative;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transform-style: preserve-3d;
+      transform: perspective(700px) translateY(-4px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .logo-canvas:hover .lockup {
+      transform: perspective(700px) translateY(-6px) scale(1.02) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    }
+
+    .logo-canvas:active .lockup {
+      transform: perspective(700px) translateY(-3px) scale(0.985) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    }
+
+    /* Iridescent emblem on white */
+    .emblem-wrap {
+      position: relative;
+      width: 290px;
+      height: 228px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: floatBreath 5.2s ease-in-out infinite;
+    }
+
+    .emblem-img {
+      width: 300px;
+      height: 300px;
+      object-fit: cover;
+      object-position: center 48%;
+      mix-blend-mode: multiply;
+      -webkit-mask-image: radial-gradient(ellipse 58% 54% at 50% 49%, #000 58%, transparent 78%);
+      mask-image: radial-gradient(ellipse 58% 54% at 50% 49%, #000 58%, transparent 78%);
+      filter: contrast(1.06) saturate(1.14);
+      transition: filter 0.35s ease;
+      pointer-events: none;
+    }
+
+    .logo-canvas:hover .emblem-img {
+      filter: contrast(1.12) saturate(1.25) brightness(1.03);
+    }
+
+    /* Ambient specular sweep across emblem */
+    .sheen {
+      position: absolute;
+      inset: 10px 20px;
+      border-radius: 50%;
+      background: linear-gradient(
+        112deg,
+        transparent 34%,
+        rgba(255, 255, 255, 0.72) 49%,
+        rgba(167, 243, 208, 0.45) 53%,
+        transparent 66%
+      );
+      background-size: 240% 240%;
+      mix-blend-mode: overlay;
+      animation: sheenSweep 4.8s ease-in-out infinite;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    /* Dynamic cursor-reactive chrome/metallic sheen on hover */
+    .metallic-sheen {
+      position: absolute;
+      inset: 8px 18px;
+      border-radius: 50%;
+      background:
+        radial-gradient(
+          150px circle at var(--mx, 50%) var(--my, 45%),
+          rgba(255, 255, 255, 0.92),
+          rgba(226, 232, 240, 0.48) 38%,
+          transparent 72%
+        ),
+        linear-gradient(
+          var(--shine-angle, 120deg),
+          transparent 28%,
+          rgba(255, 255, 255, 0.85) 47%,
+          rgba(196, 181, 253, 0.45) 51%,
+          rgba(153, 246, 228, 0.45) 54%,
+          transparent 70%
+        );
+      background-size: 100% 100%, 220% 220%;
+      background-position: center, var(--shine-pos, 50%) var(--shine-pos-y, 50%);
+      mix-blend-mode: overlay;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    .logo-canvas:hover .metallic-sheen {
+      opacity: 1;
+    }
+
+    /* Chiseled / engraved divider */
+    .engraved-rule {
+      width: 56px;
+      height: 2px;
+      margin-top: 2px;
+      margin-bottom: 12px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0d9488, #6d28d9);
+      opacity: 0.35;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.95);
+      animation: ruleGlow 5.2s ease-in-out infinite;
+    }
+
+    /* High-contrast two-color engraved text lockup */
+    .text-lockup {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .brand-name {
+      position: relative;
+      font-size: 48px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1;
+      display: inline-flex;
+      align-items: baseline;
+    }
+
+    /* Two-color high-contrast engraved lettering */
+    .word-speak {
+      color: #090d16;
+      text-shadow:
+        0 -1px 0 rgba(0, 0, 0, 0.32),
+        0 1.5px 0 rgba(255, 255, 255, 0.98),
+        0 3px 10px rgba(15, 23, 42, 0.12);
+    }
+
+    .word-easy {
+      color: #6d28d9;
+      text-shadow:
+        0 -1px 0 rgba(59, 7, 100, 0.32),
+        0 1.5px 0 rgba(255, 255, 255, 0.98),
+        0 3px 14px rgba(109, 40, 217, 0.24);
+    }
+
+    /* Animated specular light sweep + hover-driven dynamic metallic foil */
+    .brand-name::after {
+      content: "SpeakEasy";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        110deg,
+        transparent 32%,
+        rgba(255, 255, 255, 0.88) 48%,
+        rgba(167, 243, 208, 0.65) 52%,
+        transparent 66%
+      );
+      background-size: 240% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      pointer-events: none;
+      animation: textLightSweep 4.8s ease-in-out infinite;
+    }
+
+    .logo-canvas:hover .brand-name::after {
+      animation: none;
+      background: linear-gradient(
+        var(--shine-angle, 112deg),
+        transparent 20%,
+        rgba(255, 255, 255, 0.96) 44%,
+        rgba(226, 232, 240, 0.88) 50%,
+        rgba(167, 243, 208, 0.72) 55%,
+        transparent 74%
+      );
+      background-size: 240% 100%;
+      background-position: var(--shine-pos, 50%) 0%;
+      opacity: 0.95;
+    }
+
+    .payoff {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.34em;
+      padding-left: 0.34em;
+      text-transform: uppercase;
+      line-height: 1.2;
+      color: #1e293b;
+      text-shadow:
+        0 -0.5px 0 rgba(15, 23, 42, 0.18),
+        0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+
+    @keyframes floatBreath {
+      0%, 100% {
+        transform: translateY(0px) scale(1);
+      }
+      50% {
+        transform: translateY(-5px) scale(1.018);
+      }
+    }
+
+    @keyframes auraPulse {
+      0%, 100% {
+        opacity: 0.72;
+        transform: translate(-50%, -50%) scale(0.95);
+      }
+      50% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.07);
+      }
+    }
+
+    @keyframes acousticRipple {
+      0% {
+        transform: translate(-50%, -50%) scale(0.72);
+        opacity: 0;
+      }
+      20% {
+        opacity: 0.55;
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(1.48);
+        opacity: 0;
+      }
+    }
+
+    @keyframes tapBurst {
+      0% {
+        transform: translate(-50%, -50%) scale(0.75);
+        opacity: 0.9;
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(1.65);
+        opacity: 0;
+      }
+    }
+
+    @keyframes sheenSweep {
+      0%, 15% {
+        background-position: 150% 150%;
+        opacity: 0;
+      }
+      45% {
+        opacity: 0.9;
+      }
+      75%, 100% {
+        background-position: -60% -60%;
+        opacity: 0;
+      }
+    }
+
+    @keyframes textLightSweep {
+      0%, 22% {
+        background-position: 160% 0%;
+        opacity: 0;
+      }
+      48% {
+        opacity: 0.95;
+      }
+      76%, 100% {
+        background-position: -70% 0%;
+        opacity: 0;
+      }
+    }
+
+    @keyframes ruleGlow {
+      0%, 100% {
+        width: 48px;
+        opacity: 0.28;
+      }
+      50% {
+        width: 68px;
+        opacity: 0.52;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="logo-canvas" id="logoCanvas" role="img" aria-label="SpeakEasy — Instant Translation">
+    <div class="cursor-light"></div>
+    <div class="aura"></div>
+    <div class="pulse-ring"></div>
+    <div class="pulse-ring delay"></div>
+    <div class="tap-ring" id="tapRing"></div>
+
+    <div class="lockup">
+      <div class="emblem-wrap">
+        <img class="emblem-img" src="https://lh3.googleusercontent.com/aida/ALJJyrAl6nDGj4Jt4J7e29odrbZL7908me9EsnXxtGfb_Wl7yNNIwMKnNIBQuJO4A3Mmh8HzveWzQnhT6yNuogO3nPRqV6Bnm4hWqCG9ArMw36PDlTcjP0dHdYB7UenI_XXs9GFidzgActLNpCohDB8muXYQQa0gSwuvYbnJq01x6yg8S49hO6ZPYNp-i6Qf2Fut25ZwyOAfyDmi5DkcbepJLH8uP0loo_fFy13i66w36kaA3nDJ-rmXtlj9KebAftSE0Q" alt="SpeakEasy interlocking speech rings" data-stitch-original-src="687f0e9be7ed75bc===../images/speak_easy_logo_white.jpg">
+        <div class="sheen"></div>
+      </div>
+
+      <div class="engraved-rule"></div>
+
+      <div class="text-lockup">
+        <div class="brand-name"><span class="word-speak">Speak</span><span class="word-easy">Easy</span></div>
+        <div class="payoff">Instant Translation</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('logoCanvas');
+    const tapRing = document.getElementById('tapRing');
+
+    canvas.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      canvas.style.setProperty('--mx', `${x}%`);
+      canvas.style.setProperty('--my', `${y}%`);
+    });
+
+    canvas.addEventListener('click', () => {
+      tapRing.classList.remove('active');
+      void tapRing.offsetWidth;
+      tapRing.classList.add('active');
+    });
+  </script>
+
+
+</body></html>
