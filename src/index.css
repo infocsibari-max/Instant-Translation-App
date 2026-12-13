@@ -1,17 +1,71 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: var(--se-font-display, "Outfit", -apple-system, BlinkMacSystemFont, sans-serif);
+  --font-sans: var(--se-font-sans, "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif);
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@property --se-beam-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@property --se-beam-x {
+  syntax: "<percentage>";
+  initial-value: -35%;
+  inherits: false;
+}
+
+@keyframes se-border-orbit {
+  0% {
+    --se-beam-angle: 0deg;
+  }
+  100% {
+    --se-beam-angle: 360deg;
+  }
+}
+
+@keyframes se-border-glide {
+  0% {
+    --se-beam-x: -35%;
+  }
+  100% {
+    --se-beam-x: 135%;
+  }
+}
+
+:root {
+  --se-font-display: "Outfit", -apple-system, BlinkMacSystemFont, sans-serif;
+  --se-font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --se-bg: radial-gradient(circle at 50% 24%, #e5ebf4 0%, #d4deec 56%, #bfcce0 100%);
+  --se-card-bg: rgba(255, 255, 255, 0.94);
+  --se-card-border: rgba(15, 23, 42, 0.14);
+  --se-dock-bg: rgba(248, 250, 254, 0.96);
+  --se-dock-border: rgba(15, 23, 42, 0.18);
+  --se-field-bg: rgba(229, 236, 246, 0.92);
+  --se-field-border: rgba(15, 23, 42, 0.16);
+  --se-well-bg: rgba(222, 230, 242, 0.92);
+  --se-bevel-catchlight: rgba(255, 255, 255, 0.96);
+  --se-bevel-shadow: rgba(15, 23, 42, 0.14);
+  --se-drop-shadow: 0 20px 44px -16px rgba(15, 23, 42, 0.28);
+  --se-header-bg: rgba(246, 249, 253, 0.90);
+  --se-text: #090d16;
+  --se-muted: #475569;
+  --se-accent: #6d28d9;
+  --se-accent-2: #0d9488;
+  --se-easy-beam: #6d28d9;
+  --se-card-blur: 14px;
 }
 
 @layer base {
   html,
   body {
-    font-family: var(--font-sans);
-    color: #090d16;
-    background: radial-gradient(circle at 50% 38%, #ffffff 0%, #fafbff 66%, #f1f5f9 100%);
+    font-family: var(--se-font-sans);
+    color: var(--se-text);
+    background: var(--se-bg);
     min-height: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -19,41 +73,213 @@
 }
 
 /* ============================================================================
-   SpeakEasy Pearl & Engraved Surface System
-   Aligned with /assets/aistudio/speak_easy_21ca45dd.html
+   SpeakEasy 3D Engraved Containers in Contrast + Easy-Violet Border Light Beam
+   ("Easy" wordmark color: #6d28d9)
    ============================================================================ */
+@layer components {
+  /* Sculpted outer card with 3D bevels + orbiting Easy-violet border beam */
+  .se-card {
+    background: var(--se-card-bg);
+    border: 1px solid var(--se-card-border);
+    backdrop-filter: blur(var(--se-card-blur));
+    box-shadow:
+      inset 0 1.5px 0 var(--se-bevel-catchlight),
+      inset 0 -2px 4px var(--se-bevel-shadow),
+      0 1px 0 var(--se-bevel-catchlight),
+      var(--se-drop-shadow);
+  }
 
-.se-card {
-  background: radial-gradient(circle at 50% 18%, rgba(255, 255, 255, 0.96) 0%, rgba(250, 251, 255, 0.94) 66%, rgba(241, 245, 249, 0.9) 100%);
-  border: 1px solid rgba(15, 23, 42, 0.08);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.95) inset,
-    0 12px 32px -16px rgba(15, 23, 42, 0.08);
+  .se-card:not(.fixed):not(.absolute):not(.sticky),
+  .se-dock:not(.fixed):not(.absolute):not(.sticky),
+  .se-well:not(.fixed):not(.absolute):not(.sticky),
+  .se-bevel-btn:not(.fixed):not(.absolute):not(.sticky),
+  .se-beam-box:not(.fixed):not(.absolute):not(.sticky) {
+    position: relative;
+  }
+
+  /* Recessed 3D engraved Microphone Dock */
+  .se-dock {
+    background: var(--se-dock-bg);
+    border: 1.5px solid var(--se-dock-border);
+    backdrop-filter: blur(var(--se-card-blur));
+    box-shadow:
+      inset 0 2px 6px var(--se-bevel-shadow),
+      inset 0 -1.5px 0 var(--se-bevel-catchlight),
+      0 1.5px 0 var(--se-bevel-catchlight),
+      var(--se-drop-shadow);
+  }
+
+  /* Sunken 3D engraved trough/well for toggle tracks, badges, and interactive bays */
+  .se-well {
+    background: var(--se-well-bg);
+    border: 1px solid var(--se-field-border);
+    box-shadow:
+      inset 0 2px 6px var(--se-bevel-shadow),
+      inset 0 -1px 0 var(--se-bevel-catchlight),
+      0 1px 0 var(--se-bevel-catchlight);
+  }
+
+  /* Chiseled 3D beveled action button / surface control */
+  .se-bevel-btn {
+    background: var(--se-card-bg);
+    border: 1px solid var(--se-card-border);
+    color: var(--se-text);
+    box-shadow:
+      inset 0 1px 0 var(--se-bevel-catchlight),
+      inset 0 -1.5px 3px var(--se-bevel-shadow),
+      0 2px 6px -2px var(--se-bevel-shadow);
+    transition: transform 0.14s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+
+  .se-bevel-btn:hover:not(:disabled) {
+    border-color: var(--se-easy-beam);
+  }
+
+  .se-bevel-btn:active:not(:disabled) {
+    transform: translateY(0.5px);
+    box-shadow:
+      inset 0 2px 4px var(--se-bevel-shadow),
+      inset 0 -1px 0 var(--se-bevel-catchlight);
+  }
+
+  /* Animated Easy-Violet (#6d28d9) Light Beam traveling continuously around container borders */
+  .se-card::after,
+  .se-dock::after,
+  .se-well::after,
+  .se-bevel-btn::after,
+  .se-beam-box::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.75px;
+    background: conic-gradient(
+      from var(--se-beam-angle),
+      rgba(109, 40, 217, 0.06) 0deg,
+      rgba(109, 40, 217, 0.12) 220deg,
+      rgba(109, 40, 217, 0.85) 288deg,
+      #8b5cf6 314deg,
+      #c4b5fd 326deg,
+      #6d28d9 342deg,
+      rgba(109, 40, 217, 0.14) 356deg,
+      rgba(109, 40, 217, 0.06) 360deg
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 2;
+    animation: se-border-orbit 5.2s linear infinite;
+  }
+
+  .se-well::after,
+  .se-bevel-btn::after {
+    padding: 1.25px;
+    animation-duration: 4.4s;
+  }
+
+  /* Recessed 3D engraved input/select field with orbiting Easy-violet border beam
+     (uses border-box background layering since <input>/<select> do not render pseudo-elements) */
+  .se-field {
+    border: 1.5px solid transparent;
+    color: var(--se-text);
+    background-image:
+      linear-gradient(var(--se-field-bg), var(--se-field-bg)),
+      conic-gradient(
+        from var(--se-beam-angle),
+        var(--se-field-border) 0deg,
+        rgba(109, 40, 217, 0.18) 235deg,
+        rgba(109, 40, 217, 0.85) 295deg,
+        #8b5cf6 318deg,
+        #c4b5fd 328deg,
+        #6d28d9 342deg,
+        var(--se-field-border) 358deg,
+        var(--se-field-border) 360deg
+      );
+    background-origin: padding-box, border-box;
+    background-clip: padding-box, border-box;
+    box-shadow:
+      inset 0 2px 5px var(--se-bevel-shadow),
+      inset 0 -1px 0 var(--se-bevel-catchlight),
+      0 1px 0 var(--se-bevel-catchlight);
+    animation: se-border-orbit 4.6s linear infinite;
+    transition: box-shadow 0.2s ease;
+  }
+
+  .se-field:focus {
+    box-shadow:
+      inset 0 2px 5px var(--se-bevel-shadow),
+      0 0 0 2px rgba(109, 40, 217, 0.25);
+  }
+
+  /* Top header bar with gliding Easy-violet bottom border beam */
+  .se-header {
+    position: relative;
+    background: var(--se-header-bg);
+    border-color: var(--se-card-border);
+    backdrop-filter: blur(16px);
+    box-shadow:
+      inset 0 -1px 0 var(--se-bevel-shadow),
+      0 8px 28px -18px var(--se-bevel-shadow);
+  }
+
+  .se-header::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      transparent calc(var(--se-beam-x) - 18%),
+      rgba(109, 40, 217, 0.65) calc(var(--se-beam-x) - 6%),
+      #c4b5fd var(--se-beam-x),
+      #6d28d9 calc(var(--se-beam-x) + 6%),
+      transparent calc(var(--se-beam-x) + 18%)
+    );
+    pointer-events: none;
+    z-index: 30;
+    animation: se-border-glide 4.8s linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .se-card::after,
+  .se-dock::after,
+  .se-well::after,
+  .se-bevel-btn::after,
+  .se-beam-box::after,
+  .se-field,
+  .se-header::after {
+    animation: none;
+  }
 }
 
 .se-engraved-rule {
   width: 56px;
   height: 2px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #0d9488, #6d28d9);
-  opacity: 0.4;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.95);
+  background: linear-gradient(90deg, var(--se-accent-2), var(--se-accent));
+  opacity: 0.55;
+  box-shadow: 0 1px 0 var(--se-bevel-catchlight);
 }
 
 .se-engraved-text-speak {
-  color: #090d16;
-  text-shadow:
-    0 -1px 0 rgba(0, 0, 0, 0.22),
-    0 1.5px 0 rgba(255, 255, 255, 0.98),
-    0 3px 10px rgba(15, 23, 42, 0.1);
+  color: var(--se-text);
+  text-shadow: 0 1px 0 var(--se-bevel-catchlight);
 }
 
 .se-engraved-text-easy {
   color: #6d28d9;
   text-shadow:
-    0 -1px 0 rgba(59, 7, 100, 0.22),
-    0 1.5px 0 rgba(255, 255, 255, 0.98),
-    0 3px 14px rgba(109, 40, 217, 0.2);
+    0 1px 0 var(--se-bevel-catchlight),
+    0 2px 12px rgba(109, 40, 217, 0.25);
 }
 
 .se-payoff-label {
@@ -62,8 +288,5 @@
   font-weight: 700;
   letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: #1e293b;
-  text-shadow:
-    0 -0.5px 0 rgba(15, 23, 42, 0.16),
-    0 1px 0 rgba(255, 255, 255, 0.95);
+  color: var(--se-muted);
 }

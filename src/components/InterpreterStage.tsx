@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowLeftRight,
   Bookmark,
@@ -44,6 +44,15 @@ interface InterpreterStageProps {
   setTone: (val: ToneOption) => void;
   voice: VoiceOption;
   setVoice: (val: VoiceOption) => void;
+  viewMode: CaptionViewMode;
+  setViewMode: (val: CaptionViewMode) => void;
+  muted: boolean;
+  setMuted: React.Dispatch<React.SetStateAction<boolean>>;
+  showTypeBar: boolean;
+  setShowTypeBar: React.Dispatch<React.SetStateAction<boolean>>;
+  showPhonetics: boolean;
+  shortcutsEnabled: boolean;
+  autoStartSideSignal: { side: "A" | "B"; nonce: number } | null;
   turns: ConversationTurn[];
   setTurns: React.Dispatch<React.SetStateAction<ConversationTurn[]>>;
   activeGlossary: string;
@@ -74,7 +83,7 @@ function AudioBars({ level, active, color }: { level: number; active: boolean; c
                 ? color === "teal"
                   ? "bg-white"
                   : "bg-white"
-                : "bg-slate-300"
+                : "bg-slate-300 dark:bg-slate-600"
             }`}
             style={{ height: `${h}%` }}
           />
@@ -93,6 +102,15 @@ export function InterpreterStage({
   setTone,
   voice,
   setVoice,
+  viewMode,
+  setViewMode,
+  muted,
+  setMuted,
+  showTypeBar,
+  setShowTypeBar,
+  showPhonetics,
+  shortcutsEnabled,
+  autoStartSideSignal,
   turns,
   setTurns,
   activeGlossary,
@@ -109,9 +127,6 @@ export function InterpreterStage({
   isPhraseSaved,
   onShowBigCard,
 }: InterpreterStageProps) {
-  const [viewMode, setViewMode] = useState<CaptionViewMode>("split");
-  const [muted, setMuted] = useState(false);
-  const [showTypeBar, setShowTypeBar] = useState(false);
   const [showPlaceEditor, setShowPlaceEditor] = useState(false);
   const [customPlaceInput, setCustomPlaceInput] = useState("");
   const [locatingGps, setLocatingGps] = useState(false);
@@ -238,31 +253,61 @@ export function InterpreterStage({
     }
   };
 
+  const shortcutStateRef = useRef({
+    handleToggleSide,
+    onOpenFirstContact,
+    onOpenLogBook,
+    isRecording: recorder.isRecording,
+    activeSide,
+    shortcutsEnabled,
+  });
+  shortcutStateRef.current = {
+    handleToggleSide,
+    onOpenFirstContact,
+    onOpenLogBook,
+    isRecording: recorder.isRecording,
+    activeSide,
+    shortcutsEnabled,
+  };
+
+  useEffect(() => {
+    if (!autoStartSideSignal) return;
+    void shortcutStateRef.current.handleToggleSide(autoStartSideSignal.side);
+  }, [autoStartSideSignal?.nonce]);
+
   // Keyboard shortcuts matching the live travel interpreter workflow:
-  // 1 = Speak A, 2 = Speak B, F = First Contact, H = Log Book
+  // 1 = Speak A, 2 = Speak B, F = First Contact, H = Log Book, Escape = Stop recording
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      const current = shortcutStateRef.current;
+      if (e.key === "Escape" && current.isRecording) {
+        e.preventDefault();
+        void current.handleToggleSide(current.activeSide ?? "A");
+        return;
+      }
+      if (!current.shortcutsEnabled) return;
+
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
       if (e.key === "1") {
         e.preventDefault();
-        void handleToggleSide("A");
+        void current.handleToggleSide("A");
       } else if (e.key === "2") {
         e.preventDefault();
-        void handleToggleSide("B");
+        void current.handleToggleSide("B");
       } else if (e.key.toLowerCase() === "f") {
         e.preventDefault();
-        onOpenFirstContact();
+        current.onOpenFirstContact();
       } else if (e.key.toLowerCase() === "h") {
         e.preventDefault();
-        onOpenLogBook();
+        current.onOpenLogBook();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  });
+  }, []);
 
   const handlePinGpsPlace = () => {
     if (!navigator.geolocation) {
@@ -337,7 +382,7 @@ export function InterpreterStage({
           className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors inline-flex items-center gap-1 ${
             isSpeaking
               ? "bg-teal-700 text-white"
-              : "border border-slate-200 bg-white text-slate-700 hover:text-violet-700"
+              : "se-bevel-btn hover:text-violet-700 dark:hover:text-violet-300"
           }`}
         >
           {isLoading ? (
@@ -360,7 +405,7 @@ export function InterpreterStage({
               language: turn.targetLang,
             })
           }
-          className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 hover:text-[#090d16] transition-colors inline-flex items-center gap-1"
+          className="se-bevel-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1"
         >
           <Maximize2 className="w-3 h-3" />
           Show Card
@@ -369,9 +414,9 @@ export function InterpreterStage({
         <button
           type="button"
           onClick={() => handleCopy(turn.id, turn.translatedText)}
-          className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 hover:text-[#090d16] transition-colors inline-flex items-center gap-1"
+          className="se-bevel-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1"
         >
-          {copied ? <Check className="w-3 h-3 text-teal-700" /> : <Copy className="w-3 h-3" />}
+          {copied ? <Check className="w-3 h-3 text-teal-700 dark:text-teal-400" /> : <Copy className="w-3 h-3" />}
           {copied ? "Copied" : "Copy"}
         </button>
 
@@ -387,7 +432,7 @@ export function InterpreterStage({
               transliteration: turn.transliteration,
             })
           }
-          className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[11px] font-semibold text-slate-700 hover:text-violet-700 disabled:text-teal-700 transition-colors inline-flex items-center gap-1"
+          className="se-bevel-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold disabled:text-teal-700 dark:disabled:text-teal-400 inline-flex items-center gap-1"
         >
           {saved ? <Check className="w-3 h-3" /> : <Bookmark className="w-3 h-3" />}
           {saved ? "Saved" : "Save"}
@@ -407,14 +452,14 @@ export function InterpreterStage({
           {/* Language Pair */}
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 flex-1 max-w-2xl">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal-700 shrink-0">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal-700 dark:text-teal-400 shrink-0">
                 A
               </span>
               <select
                 aria-label="Speaker A language"
                 value={langA}
                 onChange={(e) => setLangA(e.target.value)}
-                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold text-[#090d16] focus:outline-none focus:ring-2 focus:ring-teal-600/25"
+                className="se-field w-full rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-600/30"
               >
                 {TRAVEL_LANGUAGES.map((l) => (
                   <option key={l.code} value={l.name}>
@@ -431,20 +476,20 @@ export function InterpreterStage({
                 setLangB(langA);
               }}
               aria-label="Swap languages"
-              className="p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-violet-700 hover:border-violet-300 transition-colors"
+              className="se-bevel-btn p-2 rounded-xl"
             >
               <ArrowLeftRight className="w-4 h-4" />
             </button>
 
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-violet-700 shrink-0">
+              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-violet-700 dark:text-violet-400 shrink-0">
                 B
               </span>
               <select
                 aria-label="Speaker B language"
                 value={langB}
                 onChange={(e) => setLangB(e.target.value)}
-                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold text-[#090d16] focus:outline-none focus:ring-2 focus:ring-violet-600/25"
+                className="se-field w-full rounded-xl px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-violet-600/30"
               >
                 {TRAVEL_LANGUAGES.map((l) => (
                   <option key={l.code} value={l.name}>
@@ -460,15 +505,15 @@ export function InterpreterStage({
             <div
               role="group"
               aria-label="Caption layout"
-              className="inline-flex items-center p-0.5 rounded-xl bg-slate-100 border border-slate-200/70"
+              className="se-well inline-flex items-center p-1 rounded-xl"
             >
               <button
                 type="button"
                 onClick={() => setViewMode("split")}
                 className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                   viewMode === "split"
-                    ? "bg-white text-[#090d16] shadow-sm"
-                    : "text-slate-600 hover:text-[#090d16]"
+                    ? "bg-white dark:bg-slate-800 text-[#090d16] dark:text-white shadow-sm"
+                    : "text-slate-600 dark:text-slate-300 hover:text-[#090d16] dark:hover:text-white"
                 }`}
               >
                 <Columns2 className="w-3.5 h-3.5" />
@@ -479,8 +524,8 @@ export function InterpreterStage({
                 onClick={() => setViewMode("thread")}
                 className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                   viewMode === "thread"
-                    ? "bg-white text-[#090d16] shadow-sm"
-                    : "text-slate-600 hover:text-[#090d16]"
+                    ? "bg-white dark:bg-slate-800 text-[#090d16] dark:text-white shadow-sm"
+                    : "text-slate-600 dark:text-slate-300 hover:text-[#090d16] dark:hover:text-white"
                 }`}
               >
                 <MessageSquareText className="w-3.5 h-3.5" />
@@ -492,7 +537,7 @@ export function InterpreterStage({
               aria-label="Translation register"
               value={tone}
               onChange={(e) => setTone(e.target.value as ToneOption)}
-              className="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[#090d16] focus:outline-none focus:ring-2 focus:ring-violet-600/25"
+              className="se-field rounded-xl px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-violet-600/30"
             >
               {TONE_OPTIONS.map((t) => (
                 <option key={t} value={t}>
@@ -505,7 +550,7 @@ export function InterpreterStage({
               aria-label="Playback voice"
               value={voice}
               onChange={(e) => setVoice(e.target.value as VoiceOption)}
-              className="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[#090d16] focus:outline-none focus:ring-2 focus:ring-violet-600/25"
+              className="se-field rounded-xl px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-violet-600/30"
             >
               {VOICE_OPTIONS.map((v) => (
                 <option key={v.id} value={v.id}>
@@ -518,18 +563,18 @@ export function InterpreterStage({
 
         {/* Active Travel Situation Glossary or Place Context */}
         {(activeGlossary || placeContext) && (
-          <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-100 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-200/70 dark:border-slate-700/70 text-xs text-slate-600 dark:text-slate-300">
             {activeGlossary && (
               <div className="flex items-center gap-2">
-                <Compass className="w-3.5 h-3.5 text-violet-700 shrink-0" />
+                <Compass className="w-3.5 h-3.5 text-violet-700 dark:text-violet-400 shrink-0" />
                 <span>
-                  <strong className="text-[#090d16]">Situation:</strong>{" "}
+                  <strong className="text-[#090d16] dark:text-white">Situation:</strong>{" "}
                   {activeSituationTitle || activeGlossary}
                 </span>
                 <button
                   type="button"
                   onClick={onClearGlossary}
-                  className="text-slate-400 hover:text-slate-700 underline"
+                  className="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white underline"
                 >
                   Clear
                 </button>
@@ -537,15 +582,15 @@ export function InterpreterStage({
             )}
             {placeContext && (
               <div className="flex items-center gap-2">
-                <MapPin className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+                <MapPin className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
                 <span>
-                  <strong className="text-[#090d16]">Location:</strong>{" "}
+                  <strong className="text-[#090d16] dark:text-white">Location:</strong>{" "}
                   {placeContext.label}
                 </span>
                 <button
                   type="button"
                   onClick={() => setPlaceContext(null)}
-                  className="text-slate-400 hover:text-slate-700 underline"
+                  className="text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white underline"
                 >
                   Clear
                 </button>
@@ -556,7 +601,7 @@ export function InterpreterStage({
       </section>
 
       {activeError && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50/85 px-4 py-3 text-sm text-rose-900 flex items-center justify-between gap-3">
+        <div className="rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/85 dark:bg-rose-950/60 px-4 py-3 text-sm text-rose-900 dark:text-rose-200 flex items-center justify-between gap-3">
           <span>{activeError}</span>
           <button
             type="button"
@@ -580,18 +625,18 @@ export function InterpreterStage({
           <div className="se-card rounded-3xl p-6 flex flex-col justify-between gap-5">
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold uppercase tracking-[0.14em] text-teal-700">
+                <span className="font-bold uppercase tracking-[0.14em] text-teal-700 dark:text-teal-400">
                   Speaker A · {langA}
                 </span>
-                <span className="text-slate-400">Shortcut 1</span>
+                <span className="text-slate-500 dark:text-slate-400">Shortcut 1</span>
               </div>
               <h2
-                className="text-xl font-semibold text-[#090d16]"
+                className="text-xl font-semibold text-[#090d16] dark:text-white"
                 style={{ fontFamily: "var(--font-display)" }}
               >
                 Your side of the conversation
               </h2>
-              <p className="text-sm text-slate-600 leading-relaxed">
+              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                 Captions in {langA} and spoken translations into {langB} appear here instantaneously.
               </p>
             </div>
@@ -600,7 +645,7 @@ export function InterpreterStage({
               <button
                 type="button"
                 onClick={() => void handleToggleSide("A")}
-                className="w-full py-3 px-4 rounded-2xl bg-teal-700 text-white text-sm font-semibold hover:bg-teal-800 transition-colors flex items-center justify-center gap-2"
+                className="w-full py-3 px-4 rounded-2xl bg-teal-700 text-white text-sm font-semibold hover:bg-teal-800 transition-colors flex items-center justify-center gap-2 shadow-sm"
               >
                 <Mic className="w-4 h-4" />
                 Speak in {langA}
@@ -617,13 +662,13 @@ export function InterpreterStage({
                   value={inputA}
                   onChange={(e) => setInputA(e.target.value)}
                   placeholder={`Or type in ${langA}...`}
-                  className="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-[#090d16] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-600/25"
+                  className="se-field flex-1 rounded-xl px-3.5 py-2 text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-600/30"
                 />
                 <button
                   type="submit"
                   disabled={!inputA.trim()}
                   aria-label={`Send ${langA} message`}
-                  className="p-2.5 rounded-xl bg-[#090d16] text-white hover:bg-slate-800 disabled:opacity-35 transition-colors shrink-0"
+                  className="p-2.5 rounded-xl bg-[#090d16] dark:bg-teal-600 text-white hover:bg-slate-800 dark:hover:bg-teal-500 disabled:opacity-35 transition-colors shrink-0"
                 >
                   <Send className="w-4 h-4" />
                 </button>
@@ -646,18 +691,18 @@ export function InterpreterStage({
           <div className="se-card rounded-3xl p-6 flex flex-col justify-between gap-5">
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold uppercase tracking-[0.14em] text-violet-700">
+                <span className="font-bold uppercase tracking-[0.14em] text-violet-700 dark:text-violet-400">
                   Speaker B · {langB}
                 </span>
-                <span className="text-slate-400">Shortcut 2</span>
+                <span className="text-slate-500 dark:text-slate-400">Shortcut 2</span>
               </div>
               <h2
-                className="text-xl font-semibold text-[#090d16]"
+                className="text-xl font-semibold text-[#090d16] dark:text-white"
                 style={{ fontFamily: "var(--font-display)" }}
               >
                 Your partner&apos;s captions
               </h2>
-              <p className="text-sm text-slate-600 leading-relaxed">
+              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                 Captions in {langB} appear here clearly so your conversation partner can read and reply naturally.
               </p>
             </div>
@@ -667,7 +712,7 @@ export function InterpreterStage({
                 <button
                   type="button"
                   onClick={() => void handleToggleSide("B")}
-                  className="py-3 px-3 rounded-2xl bg-violet-700 text-white text-xs sm:text-sm font-semibold hover:bg-violet-800 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  className="py-3 px-3 rounded-2xl bg-violet-700 text-white text-xs sm:text-sm font-semibold hover:bg-violet-800 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap shadow-sm"
                 >
                   <Mic className="w-4 h-4" />
                   Speak {langB}
@@ -675,9 +720,9 @@ export function InterpreterStage({
                 <button
                   type="button"
                   onClick={onOpenFirstContact}
-                  className="py-3 px-3 rounded-2xl border border-slate-200 bg-white text-[#090d16] text-xs sm:text-sm font-semibold hover:border-violet-300 hover:text-violet-700 transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  className="se-bevel-btn py-3 px-3 rounded-2xl text-xs sm:text-sm font-semibold hover:text-violet-700 dark:hover:text-violet-300 flex items-center justify-center gap-1.5 whitespace-nowrap"
                 >
-                  <HandHeart className="w-4 h-4 text-violet-700" />
+                  <HandHeart className="w-4 h-4 text-violet-700 dark:text-violet-400" />
                   First Contact
                 </button>
               </div>
@@ -693,13 +738,13 @@ export function InterpreterStage({
                   value={inputB}
                   onChange={(e) => setInputB(e.target.value)}
                   placeholder={`Or type in ${langB}...`}
-                  className="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-[#090d16] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-600/25"
+                  className="se-field flex-1 rounded-xl px-3.5 py-2 text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-600/30"
                 />
                 <button
                   type="submit"
                   disabled={!inputB.trim()}
                   aria-label={`Send ${langB} message`}
-                  className="p-2.5 rounded-xl bg-[#090d16] text-white hover:bg-slate-800 disabled:opacity-35 transition-colors shrink-0"
+                  className="p-2.5 rounded-xl bg-[#090d16] dark:bg-violet-600 text-white hover:bg-slate-800 dark:hover:bg-violet-500 disabled:opacity-35 transition-colors shrink-0"
                 >
                   <Send className="w-4 h-4" />
                 </button>
@@ -712,25 +757,25 @@ export function InterpreterStage({
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_220px_1fr] gap-5 items-start">
           {/* Left Column: Speaker A Captions (Lang A perspective) */}
           <div className="se-card rounded-3xl p-5 space-y-4 min-h-[340px]">
-            <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
-              <span className="text-xs font-bold uppercase tracking-[0.14em] text-teal-700">
+            <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/70 dark:border-slate-700/70">
+              <span className="text-xs font-bold uppercase tracking-[0.14em] text-teal-700 dark:text-teal-400">
                 {langA} View
               </span>
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-slate-500 dark:text-slate-400">
                 What {langA} speaker reads
               </span>
             </div>
 
             {recorder.isRecording && activeSide === "A" && (
-              <div className="rounded-2xl border border-teal-200 bg-teal-50/70 px-4 py-3 text-sm text-teal-900 flex items-center justify-between">
+              <div className="rounded-2xl border border-teal-200 dark:border-teal-800 bg-teal-50/70 dark:bg-teal-950/60 px-4 py-3 text-sm text-teal-900 dark:text-teal-200 flex items-center justify-between">
                 <span className="font-medium">Listening in {langA}...</span>
                 <span className="font-mono text-xs tabular-nums">{recorder.elapsedSec}s</span>
               </div>
             )}
 
             {processingSide === "A" && (
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 flex items-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin text-teal-700" />
+              <div className="se-well rounded-2xl px-4 py-3 text-sm text-slate-700 dark:text-slate-200 flex items-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin text-teal-700 dark:text-teal-400" />
                 <span>Translating {langA} → {langB}...</span>
               </div>
             )}
@@ -742,10 +787,10 @@ export function InterpreterStage({
                 return (
                   <div
                     key={`a-${turn.id}`}
-                    className="pb-4 border-b border-slate-100 last:border-b-0 last:pb-0 space-y-1.5"
+                    className="pb-4 border-b border-slate-200/70 dark:border-slate-700/70 last:border-b-0 last:pb-0 space-y-1.5"
                   >
-                    <div className="flex items-center justify-between text-[11px] text-slate-400">
-                      <span className={turn.speaker === "A" ? "font-semibold text-teal-700" : "font-semibold text-violet-700"}>
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                      <span className={turn.speaker === "A" ? "font-semibold text-teal-700 dark:text-teal-400" : "font-semibold text-violet-700 dark:text-violet-400"}>
                         Speaker {turn.speaker} · {secondary}
                       </span>
                       <span className="font-mono tabular-nums">
@@ -753,13 +798,13 @@ export function InterpreterStage({
                       </span>
                     </div>
                     <p
-                      className="text-lg font-semibold text-[#090d16] leading-snug"
+                      className="text-lg font-semibold text-[#090d16] dark:text-white leading-snug"
                       style={{ fontFamily: "var(--font-display)" }}
                     >
                       {textForA}
                     </p>
-                    {turn.speaker === "B" && turn.transliteration && (
-                      <p className="font-mono text-xs text-violet-700">{turn.transliteration}</p>
+                    {showPhonetics && turn.speaker === "B" && turn.transliteration && (
+                      <p className="font-mono text-xs text-violet-700 dark:text-violet-300">{turn.transliteration}</p>
                     )}
                     {renderTurnActions(turn, turn.translatedText, turn.targetLang)}
                   </div>
@@ -779,7 +824,7 @@ export function InterpreterStage({
                 void handleToggleSide(activeSide ?? "A")
               }
             />
-            <div className="text-center text-[11px] text-slate-500">
+            <div className="text-center text-[11px] text-slate-600 dark:text-slate-300 font-medium">
               {recorder.isRecording
                 ? `Listening (${recorder.elapsedSec}s)`
                 : processingSide
@@ -790,25 +835,25 @@ export function InterpreterStage({
 
           {/* Right Column: Speaker B Captions (Lang B perspective) */}
           <div className="se-card rounded-3xl p-5 space-y-4 min-h-[340px]">
-            <div className="flex items-center justify-between pb-2.5 border-b border-slate-100">
-              <span className="text-xs font-bold uppercase tracking-[0.14em] text-violet-700">
+            <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/70 dark:border-slate-700/70">
+              <span className="text-xs font-bold uppercase tracking-[0.14em] text-violet-700 dark:text-violet-400">
                 {langB} View
               </span>
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-slate-500 dark:text-slate-400">
                 What {langB} partner reads
               </span>
             </div>
 
             {recorder.isRecording && activeSide === "B" && (
-              <div className="rounded-2xl border border-violet-200 bg-violet-50/70 px-4 py-3 text-sm text-violet-900 flex items-center justify-between">
+              <div className="rounded-2xl border border-violet-200 dark:border-violet-800 bg-violet-50/70 dark:bg-violet-950/60 px-4 py-3 text-sm text-violet-900 dark:text-violet-200 flex items-center justify-between">
                 <span className="font-medium">Listening in {langB}...</span>
                 <span className="font-mono text-xs tabular-nums">{recorder.elapsedSec}s</span>
               </div>
             )}
 
             {processingSide === "B" && (
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700 flex items-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin text-violet-700" />
+              <div className="se-well rounded-2xl px-4 py-3 text-sm text-slate-700 dark:text-slate-200 flex items-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin text-violet-700 dark:text-violet-400" />
                 <span>Translating {langB} → {langA}...</span>
               </div>
             )}
@@ -820,10 +865,10 @@ export function InterpreterStage({
                 return (
                   <div
                     key={`b-${turn.id}`}
-                    className="pb-4 border-b border-slate-100 last:border-b-0 last:pb-0 space-y-1.5"
+                    className="pb-4 border-b border-slate-200/70 dark:border-slate-700/70 last:border-b-0 last:pb-0 space-y-1.5"
                   >
-                    <div className="flex items-center justify-between text-[11px] text-slate-400">
-                      <span className={turn.speaker === "B" ? "font-semibold text-violet-700" : "font-semibold text-teal-700"}>
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                      <span className={turn.speaker === "B" ? "font-semibold text-violet-700 dark:text-violet-400" : "font-semibold text-teal-700 dark:text-teal-400"}>
                         Speaker {turn.speaker} · {secondary}
                       </span>
                       <span className="font-mono tabular-nums">
@@ -831,13 +876,13 @@ export function InterpreterStage({
                       </span>
                     </div>
                     <p
-                      className="text-lg font-semibold text-[#090d16] leading-snug"
+                      className="text-lg font-semibold text-[#090d16] dark:text-white leading-snug"
                       style={{ fontFamily: "var(--font-display)" }}
                     >
                       {textForB}
                     </p>
-                    {turn.speaker === "A" && turn.transliteration && (
-                      <p className="font-mono text-xs text-violet-700">{turn.transliteration}</p>
+                    {showPhonetics && turn.speaker === "A" && turn.transliteration && (
+                      <p className="font-mono text-xs text-violet-700 dark:text-violet-300">{turn.transliteration}</p>
                     )}
                     {renderTurnActions(turn, turn.translatedText, turn.targetLang)}
                   </div>
@@ -849,25 +894,25 @@ export function InterpreterStage({
       ) : (
         /* Unified Thread View */
         <div className="se-card rounded-3xl p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <span className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-200/70 dark:border-slate-700/70">
+            <span className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
               Live Conversation Thread ({turnsA.length} A · {turnsB.length} B)
             </span>
             {processingSide && (
-              <span className="text-xs font-medium text-violet-700 flex items-center gap-1.5">
+              <span className="text-xs font-medium text-violet-700 dark:text-violet-400 flex items-center gap-1.5">
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 Interpreting Speaker {processingSide}...
               </span>
             )}
           </div>
 
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-slate-200/70 dark:divide-slate-700/70">
             {turns.map((turn) => (
               <div key={turn.id} className="py-4 first:pt-1 last:pb-1 space-y-2">
-                <div className="flex items-center justify-between text-xs text-slate-500">
+                <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
                   <span
                     className={`font-semibold ${
-                      turn.speaker === "A" ? "text-teal-700" : "text-violet-700"
+                      turn.speaker === "A" ? "text-teal-700 dark:text-teal-400" : "text-violet-700 dark:text-violet-400"
                     }`}
                   >
                     Speaker {turn.speaker} · {turn.sourceLang} → {turn.targetLang}
@@ -880,16 +925,16 @@ export function InterpreterStage({
                   </span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <p className="text-sm text-slate-600 leading-relaxed">{turn.sourceText}</p>
+                  <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{turn.sourceText}</p>
                   <div className="space-y-1">
                     <p
-                      className="text-lg font-semibold text-[#090d16] leading-snug"
+                      className="text-lg font-semibold text-[#090d16] dark:text-white leading-snug"
                       style={{ fontFamily: "var(--font-display)" }}
                     >
                       {turn.translatedText}
                     </p>
-                    {turn.transliteration && (
-                      <p className="font-mono text-xs text-violet-700">
+                    {showPhonetics && turn.transliteration && (
+                      <p className="font-mono text-xs text-violet-700 dark:text-violet-300">
                         {turn.transliteration}
                       </p>
                     )}
@@ -902,10 +947,10 @@ export function InterpreterStage({
         </div>
       )}
 
-      {/* Bottom Live Microphone & Utility Dock */}
+      {/* Bottom Live Microphone & Utility Dock — 3D Engraved Recessed Container */}
       <section
         aria-label="Live microphone controls"
-        className="se-card rounded-3xl p-4 sm:p-5 space-y-3"
+        className="se-dock rounded-3xl p-4 sm:p-5 space-y-3"
       >
         <div className="flex flex-col sm:flex-row items-stretch gap-2.5">
           {/* Speak A */}
@@ -913,10 +958,10 @@ export function InterpreterStage({
             type="button"
             onClick={() => void handleToggleSide("A")}
             disabled={(recorder.isRecording && activeSide !== "A") || Boolean(processingSide)}
-            className={`flex-1 min-h-[60px] px-4 py-2.5 rounded-2xl border flex items-center justify-between gap-3 transition-all ${
+            className={`flex-1 min-h-[60px] px-4 py-2.5 rounded-2xl flex items-center justify-between gap-3 transition-all ${
               recorder.isRecording && activeSide === "A"
-                ? "bg-teal-700 text-white border-teal-800 shadow-[0_0_24px_-4px_rgba(13,148,136,0.55)]"
-                : "bg-white hover:bg-teal-50/60 text-[#090d16] border-slate-200 disabled:opacity-45"
+                ? "bg-teal-700 text-white border border-teal-800 shadow-[0_0_24px_-4px_rgba(13,148,136,0.55)]"
+                : "se-field hover:border-teal-500 disabled:opacity-45"
             }`}
           >
             <div className="flex items-center gap-3 min-w-0">
@@ -924,7 +969,7 @@ export function InterpreterStage({
                 className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                   recorder.isRecording && activeSide === "A"
                     ? "bg-teal-800 text-white"
-                    : "bg-teal-50 text-teal-700 border border-teal-200/70"
+                    : "bg-teal-50 dark:bg-teal-950/70 text-teal-700 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800"
                 }`}
               >
                 {processingSide === "A" ? (
@@ -945,7 +990,7 @@ export function InterpreterStage({
                   className={`text-xs truncate ${
                     recorder.isRecording && activeSide === "A"
                       ? "text-teal-100"
-                      : "text-slate-500"
+                      : "text-slate-500 dark:text-slate-400"
                   }`}
                 >
                   {recorder.isRecording && activeSide === "A"
@@ -982,8 +1027,8 @@ export function InterpreterStage({
               aria-label={muted ? "Unmute spoken audio" : "Mute spoken audio"}
               className={`min-h-[60px] min-w-[60px] px-3 rounded-2xl border flex flex-col items-center justify-center gap-1 transition-colors ${
                 muted
-                  ? "bg-amber-50 border-amber-200 text-amber-900"
-                  : "bg-white border-slate-200 text-slate-600 hover:text-[#090d16]"
+                  ? "bg-amber-50 dark:bg-amber-950/60 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200"
+                  : "se-bevel-btn text-slate-600 dark:text-slate-300"
               }`}
             >
               {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -999,8 +1044,8 @@ export function InterpreterStage({
               aria-label="Toggle keyboard input"
               className={`min-h-[60px] min-w-[60px] px-3 rounded-2xl border flex flex-col items-center justify-center gap-1 transition-colors ${
                 showTypeBar
-                  ? "bg-slate-900 border-slate-900 text-white"
-                  : "bg-white border-slate-200 text-slate-600 hover:text-[#090d16]"
+                  ? "bg-slate-900 dark:bg-violet-700 border-slate-900 dark:border-violet-500 text-white"
+                  : "se-bevel-btn text-slate-600 dark:text-slate-300"
               }`}
             >
               <Keyboard className="w-4 h-4" />
@@ -1013,10 +1058,10 @@ export function InterpreterStage({
             type="button"
             onClick={() => void handleToggleSide("B")}
             disabled={(recorder.isRecording && activeSide !== "B") || Boolean(processingSide)}
-            className={`flex-1 min-h-[60px] px-4 py-2.5 rounded-2xl border flex items-center justify-between gap-3 transition-all ${
+            className={`flex-1 min-h-[60px] px-4 py-2.5 rounded-2xl flex items-center justify-between gap-3 transition-all ${
               recorder.isRecording && activeSide === "B"
-                ? "bg-violet-700 text-white border-violet-800 shadow-[0_0_24px_-4px_rgba(109,40,217,0.55)]"
-                : "bg-white hover:bg-violet-50/60 text-[#090d16] border-slate-200 disabled:opacity-45"
+                ? "bg-violet-700 text-white border border-violet-800 shadow-[0_0_24px_-4px_rgba(109,40,217,0.55)]"
+                : "se-field hover:border-violet-500 disabled:opacity-45"
             }`}
           >
             <div className="flex items-center gap-3 min-w-0">
@@ -1024,7 +1069,7 @@ export function InterpreterStage({
                 className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                   recorder.isRecording && activeSide === "B"
                     ? "bg-violet-800 text-white"
-                    : "bg-violet-50 text-violet-700 border border-violet-200/70"
+                    : "bg-violet-50 dark:bg-violet-950/70 text-violet-700 dark:text-violet-300 border border-violet-200/70 dark:border-violet-800"
                 }`}
               >
                 {processingSide === "B" ? (
@@ -1045,7 +1090,7 @@ export function InterpreterStage({
                   className={`text-xs truncate ${
                     recorder.isRecording && activeSide === "B"
                       ? "text-violet-100"
-                      : "text-slate-500"
+                      : "text-slate-500 dark:text-slate-400"
                   }`}
                 >
                   {recorder.isRecording && activeSide === "B"
@@ -1064,7 +1109,7 @@ export function InterpreterStage({
 
         {/* Expandable Quick-Type Row (when active turns exist or user toggles Type) */}
         {showTypeBar && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -1077,7 +1122,7 @@ export function InterpreterStage({
                 value={inputA}
                 onChange={(e) => setInputA(e.target.value)}
                 placeholder={`Type as Speaker A (${langA})...`}
-                className="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-[#090d16] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-600/25"
+                className="se-field flex-1 rounded-xl px-3.5 py-2 text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-600/30"
               />
               <button
                 type="submit"
@@ -1100,7 +1145,7 @@ export function InterpreterStage({
                 value={inputB}
                 onChange={(e) => setInputB(e.target.value)}
                 placeholder={`Type as Speaker B (${langB})...`}
-                className="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm text-[#090d16] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-600/25"
+                className="se-field flex-1 rounded-xl px-3.5 py-2 text-sm placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-600/30"
               />
               <button
                 type="submit"
@@ -1124,25 +1169,25 @@ export function InterpreterStage({
                 setShowPlaceEditor(false);
               }
             }}
-            className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100"
+            className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/70"
           >
             <input
               type="text"
               value={customPlaceInput}
               onChange={(e) => setCustomPlaceInput(e.target.value)}
               placeholder="Enter city or neighborhood (e.g., Kyoto, Japan)..."
-              className="flex-1 min-w-[200px] bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-[#090d16] focus:outline-none focus:ring-2 focus:ring-teal-600/25"
+              className="se-field flex-1 min-w-[200px] rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-600/30"
             />
             <button
               type="submit"
-              className="px-3.5 py-2 rounded-xl bg-[#090d16] text-white text-xs font-semibold hover:bg-slate-800 transition-colors"
+              className="px-3.5 py-2 rounded-xl bg-[#090d16] dark:bg-teal-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-teal-500 transition-colors"
             >
               Set Place
             </button>
             <button
               type="button"
               onClick={() => setShowPlaceEditor(false)}
-              className="p-2 text-slate-400 hover:text-slate-700"
+              className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-white"
               aria-label="Close place editor"
             >
               <X className="w-4 h-4" />
@@ -1151,18 +1196,18 @@ export function InterpreterStage({
         )}
 
         {/* Bottom Action Links */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-slate-500">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-slate-500 dark:text-slate-400">
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handlePinGpsPlace}
               disabled={locatingGps}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-[#090d16] font-semibold hover:border-teal-300 transition-colors whitespace-nowrap"
+              className="se-bevel-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-semibold whitespace-nowrap"
             >
               {locatingGps ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-teal-700" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-teal-700 dark:text-teal-400" />
               ) : (
-                <MapPin className="w-3.5 h-3.5 text-teal-700" />
+                <MapPin className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
               )}
               {locatingGps
                 ? "Locating..."
@@ -1174,27 +1219,27 @@ export function InterpreterStage({
             <button
               type="button"
               onClick={onOpenFirstContact}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-[#090d16] font-semibold hover:border-violet-300 transition-colors whitespace-nowrap"
+              className="se-bevel-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-semibold whitespace-nowrap"
             >
-              <HandHeart className="w-3.5 h-3.5 text-violet-700" />
+              <HandHeart className="w-3.5 h-3.5 text-violet-700 dark:text-violet-400" />
               First Contact
             </button>
 
             <button
               type="button"
               onClick={onOpenSituations}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-[#090d16] font-semibold hover:border-violet-300 transition-colors whitespace-nowrap"
+              className="se-bevel-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-semibold whitespace-nowrap"
             >
-              <Compass className="w-3.5 h-3.5 text-violet-700" />
+              <Compass className="w-3.5 h-3.5 text-violet-700 dark:text-violet-400" />
               Situations
             </button>
 
             <button
               type="button"
               onClick={onOpenLogBook}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-[#090d16] font-semibold hover:border-teal-300 transition-colors whitespace-nowrap"
+              className="se-bevel-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-semibold whitespace-nowrap"
             >
-              <History className="w-3.5 h-3.5 text-teal-700" />
+              <History className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
               Log Book ({logBookCount})
             </button>
 
@@ -1202,7 +1247,7 @@ export function InterpreterStage({
               <button
                 type="button"
                 onClick={onNewSession}
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-[#090d16] font-semibold hover:border-slate-300 transition-colors whitespace-nowrap"
+                className="se-bevel-btn inline-flex items-center gap-1 px-3 py-1.5 rounded-xl font-semibold whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
                 New Session
@@ -1210,8 +1255,10 @@ export function InterpreterStage({
             )}
           </div>
 
-          <span className="hidden md:inline text-[11px] text-slate-400">
-            Shortcuts: 1 ({langA}) · 2 ({langB}) · F (First Contact) · H (Log Book)
+          <span className="hidden md:inline text-[11px] text-slate-500 dark:text-slate-400">
+            {shortcutsEnabled
+              ? `Shortcuts: 1 (${langA}) · 2 (${langB}) · F (First Contact) · H (Log Book)`
+              : "Keyboard shortcuts paused (configure in Set Up)"}
           </span>
         </div>
       </section>

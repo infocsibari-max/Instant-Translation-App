@@ -167,7 +167,9 @@ export function PhrasebookView({
     const a = document.createElement("a");
     a.href = url;
     a.download = `speakeasy-${tab}.csv`;
+    document.body.appendChild(a);
     a.click();
+    document.body.removeChild(a);
     URL.revokeObjectURL(url);
   };
 
@@ -177,25 +179,25 @@ export function PhrasebookView({
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1
-              className="text-2xl font-semibold tracking-tight text-[#090d16]"
+              className="text-2xl font-semibold tracking-tight text-[#090d16] dark:text-white"
               style={{ fontFamily: "var(--font-display)" }}
             >
               Phrasebook
             </h1>
-            <p className="text-sm text-slate-600 mt-0.5">
+            <p className="text-sm text-slate-600 dark:text-slate-300 mt-0.5">
               Essential {langA} → {langB} travel phrases plus phrases you saved from live conversations.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 border border-slate-200/70">
+            <div className="se-well inline-flex items-center p-1 rounded-xl">
               <button
                 type="button"
                 onClick={() => setTab("essentials")}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                   tab === "essentials"
-                    ? "bg-white text-[#090d16] shadow-sm"
-                    : "text-slate-600 hover:text-[#090d16]"
+                    ? "se-bevel-btn text-[#090d16] dark:text-white"
+                    : "text-slate-600 dark:text-slate-300 hover:text-[#090d16] dark:hover:text-white"
                 }`}
               >
                 Travel Essentials
@@ -205,8 +207,8 @@ export function PhrasebookView({
                 onClick={() => setTab("saved")}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                   tab === "saved"
-                    ? "bg-white text-[#090d16] shadow-sm"
-                    : "text-slate-600 hover:text-[#090d16]"
+                    ? "se-bevel-btn text-[#090d16] dark:text-white"
+                    : "text-slate-600 dark:text-slate-300 hover:text-[#090d16] dark:hover:text-white"
                 }`}
               >
                 Saved ({savedPhrases.length})
@@ -218,7 +220,7 @@ export function PhrasebookView({
                 type="button"
                 onClick={() => void loadEssentials(true)}
                 disabled={loading}
-                className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:text-[#090d16] transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                className="se-bevel-btn px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-[#090d16] dark:hover:text-white transition-colors flex items-center gap-1.5 whitespace-nowrap"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
                 Refresh
@@ -228,7 +230,7 @@ export function PhrasebookView({
             <button
               type="button"
               onClick={handleExportCsv}
-              className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:text-[#090d16] transition-colors flex items-center gap-1.5 whitespace-nowrap"
+              className="se-bevel-btn px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-[#090d16] dark:hover:text-white transition-colors flex items-center gap-1.5 whitespace-nowrap"
             >
               <Download className="w-3.5 h-3.5" />
               Export CSV
@@ -238,18 +240,18 @@ export function PhrasebookView({
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1">
           <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search phrases or pronunciations..."
-              className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-sm text-[#090d16] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-violet-600/25"
+              className="se-field w-full rounded-xl pl-10 pr-4 py-2 text-sm text-[#090d16] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-600/30"
             />
           </div>
 
           {tab === "essentials" && (
-            <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/70">
+            <div className="se-well flex flex-wrap items-center gap-1 p-1 rounded-xl">
               {["All", "Essentials", "Directions", "Dining", "Urgent Help"].map(
                 (cat) => (
                   <button
@@ -258,8 +260,8 @@ export function PhrasebookView({
                     onClick={() => setCategoryFilter(cat)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
                       categoryFilter === cat
-                        ? "bg-white text-[#090d16] shadow-sm"
-                        : "text-slate-600 hover:text-[#090d16]"
+                        ? "se-bevel-btn text-[#090d16] dark:text-white"
+                        : "text-slate-600 dark:text-slate-300 hover:text-[#090d16] dark:hover:text-white"
                     }`}
                   >
                     {cat}
@@ -272,7 +274,7 @@ export function PhrasebookView({
       </div>
 
       {(error || player.speechError) && (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50/85 px-4 py-3 text-sm text-rose-900 flex items-center justify-between gap-3">
+        <div className="rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50/90 dark:bg-rose-950/60 px-4 py-3 text-sm text-rose-900 dark:text-rose-200 flex items-center justify-between gap-3">
           <span>{error || player.speechError}</span>
           <button
             type="button"
@@ -289,12 +291,12 @@ export function PhrasebookView({
 
       {tab === "essentials" ? (
         loading && essentials.length === 0 ? (
-          <div className="se-card rounded-3xl p-12 flex items-center justify-center gap-2.5 text-sm text-slate-500">
-            <Loader2 className="w-4 h-4 animate-spin text-violet-700" />
+          <div className="se-card rounded-3xl p-12 flex items-center justify-center gap-2.5 text-sm text-slate-500 dark:text-slate-400">
+            <Loader2 className="w-4 h-4 animate-spin text-violet-700 dark:text-violet-400" />
             <span>Translating travel essentials into {langB}...</span>
           </div>
         ) : (
-          <div className="se-card rounded-3xl divide-y divide-slate-100">
+          <div className="se-card rounded-3xl divide-y divide-slate-200/70 dark:divide-slate-700/70">
             {filteredEssentials.map((item) => {
               const isSpeaking = player.speakingId === item.id;
               const isLoadingAudio = player.loadingId === item.id;
@@ -306,21 +308,21 @@ export function PhrasebookView({
                   className="p-5 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
                 >
                   <div className="space-y-1 flex-1 min-w-0">
-                    <div className="text-xs text-slate-500 flex items-center gap-2">
-                      <span className="font-semibold text-violet-700">
+                    <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                      <span className="font-semibold text-violet-700 dark:text-violet-300">
                         {item.category}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>{item.sourceText}</span>
                     </div>
                     <p
-                      className="text-lg font-semibold text-[#090d16]"
+                      className="text-lg font-semibold text-[#090d16] dark:text-white"
                       style={{ fontFamily: "var(--font-display)" }}
                     >
                       {item.translatedText}
                     </p>
                     {item.transliteration && (
-                      <p className="font-mono text-xs text-violet-700">
+                      <p className="font-mono text-xs text-violet-700 dark:text-violet-300">
                         {item.transliteration}
                       </p>
                     )}
@@ -337,7 +339,7 @@ export function PhrasebookView({
                           voiceName: voice,
                         })
                       }
-                      className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+                      className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-sm ${
                         isSpeaking
                           ? "bg-teal-700 text-white"
                           : "bg-violet-700 text-white hover:bg-violet-800"
@@ -363,7 +365,7 @@ export function PhrasebookView({
                           language: langB,
                         })
                       }
-                      className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:text-[#090d16] transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                      className="se-bevel-btn px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-[#090d16] dark:hover:text-white transition-colors flex items-center gap-1.5 whitespace-nowrap"
                     >
                       <Maximize2 className="w-3.5 h-3.5" />
                       Show
@@ -372,10 +374,10 @@ export function PhrasebookView({
                     <button
                       type="button"
                       onClick={() => handleCopy(item.id, item.translatedText)}
-                      className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:text-[#090d16] transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                      className="se-bevel-btn px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-[#090d16] dark:hover:text-white transition-colors flex items-center gap-1.5 whitespace-nowrap"
                     >
                       {isCopied ? (
-                        <Check className="w-3.5 h-3.5 text-teal-700" />
+                        <Check className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                       ) : (
                         <Copy className="w-3.5 h-3.5" />
                       )}
@@ -391,25 +393,25 @@ export function PhrasebookView({
         <div className="se-card rounded-3xl p-12 text-center space-y-4">
           <div className="space-y-1">
             <h2
-              className="text-lg font-semibold text-[#090d16]"
+              className="text-lg font-semibold text-[#090d16] dark:text-white"
               style={{ fontFamily: "var(--font-display)" }}
             >
               No saved phrases yet
             </h2>
-            <p className="text-sm text-slate-500 max-w-md mx-auto">
+            <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
               Select Save on any translation in the Live Interpreter to keep custom phrases here.
             </p>
           </div>
           <button
             type="button"
             onClick={onGoToInterpreter}
-            className="px-5 py-2.5 rounded-xl bg-[#090d16] text-white text-xs font-semibold hover:bg-slate-800 transition-colors"
+            className="px-5 py-2.5 rounded-xl bg-[#090d16] dark:bg-violet-600 text-white text-xs font-semibold hover:bg-slate-800 dark:hover:bg-violet-500 transition-colors"
           >
             Return to Interpreter
           </button>
         </div>
       ) : (
-        <div className="se-card rounded-3xl divide-y divide-slate-100">
+        <div className="se-card rounded-3xl divide-y divide-slate-200/70 dark:divide-slate-700/70">
           {filteredSaved.map((phrase) => {
             const isSpeaking = player.speakingId === phrase.id;
             const isLoadingAudio = player.loadingId === phrase.id;
@@ -421,8 +423,8 @@ export function PhrasebookView({
                 className="p-5 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
               >
                 <div className="space-y-1 flex-1 min-w-0">
-                  <div className="text-xs text-slate-500 flex items-center gap-2">
-                    <span className="font-semibold text-violet-700">
+                  <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                    <span className="font-semibold text-violet-700 dark:text-violet-300">
                       {phrase.sourceLang} → {phrase.targetLang}
                     </span>
                     <span aria-hidden="true">·</span>
@@ -430,15 +432,15 @@ export function PhrasebookView({
                       {new Date(phrase.createdAt).toLocaleDateString()}
                     </span>
                   </div>
-                  <p className="text-sm text-slate-600">{phrase.sourceText}</p>
+                  <p className="text-sm text-slate-600 dark:text-slate-300">{phrase.sourceText}</p>
                   <p
-                    className="text-lg font-semibold text-[#090d16]"
+                    className="text-lg font-semibold text-[#090d16] dark:text-white"
                     style={{ fontFamily: "var(--font-display)" }}
                   >
                     {phrase.translatedText}
                   </p>
                   {phrase.transliteration && (
-                    <p className="font-mono text-xs text-violet-700">
+                    <p className="font-mono text-xs text-violet-700 dark:text-violet-300">
                       {phrase.transliteration}
                     </p>
                   )}
@@ -455,7 +457,7 @@ export function PhrasebookView({
                         voiceName: voice,
                       })
                     }
-                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-sm ${
                       isSpeaking
                         ? "bg-teal-700 text-white"
                         : "bg-violet-700 text-white hover:bg-violet-800"
@@ -481,7 +483,7 @@ export function PhrasebookView({
                         language: phrase.targetLang,
                       })
                     }
-                    className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:text-[#090d16] transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                    className="se-bevel-btn px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-[#090d16] dark:hover:text-white transition-colors flex items-center gap-1.5 whitespace-nowrap"
                   >
                     <Maximize2 className="w-3.5 h-3.5" />
                     Show
@@ -490,10 +492,10 @@ export function PhrasebookView({
                   <button
                     type="button"
                     onClick={() => handleCopy(phrase.id, phrase.translatedText)}
-                    className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:text-[#090d16] transition-colors flex items-center gap-1.5 whitespace-nowrap"
+                    className="se-bevel-btn px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-[#090d16] dark:hover:text-white transition-colors flex items-center gap-1.5 whitespace-nowrap"
                   >
                     {isCopied ? (
-                      <Check className="w-3.5 h-3.5 text-teal-700" />
+                      <Check className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
                     ) : (
                       <Copy className="w-3.5 h-3.5" />
                     )}
@@ -504,7 +506,7 @@ export function PhrasebookView({
                     type="button"
                     onClick={() => onDeleteSavedPhrase(phrase.id)}
                     aria-label="Remove saved phrase"
-                    className="p-2 rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-rose-700 transition-colors"
+                    className="se-bevel-btn p-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-400 transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

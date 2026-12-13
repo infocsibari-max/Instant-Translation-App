@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 const LOGO_ASSET_PATH = "/assets/aistudio/speak_easy_21ca45dd.html";
 
 interface EngravedLogoProps {
-  size?: "compact" | "hero" | "stage";
+  size?: "corner" | "compact" | "hero" | "stage";
   isListening?: boolean;
   activeTone?: "teal" | "violet" | "neutral";
   audioLevel?: number;
@@ -25,7 +25,13 @@ export function EngravedLogo({
   const cleanupClickRef = useRef<(() => void) | null>(null);
 
   const initialScale =
-    size === "stage" ? 1 : size === "hero" ? 360 / 512 : 210 / 512;
+    size === "stage"
+      ? 1
+      : size === "hero"
+      ? 360 / 512
+      : size === "compact"
+      ? 210 / 512
+      : 46 / 512;
   const [scale, setScale] = useState(initialScale);
 
   useEffect(() => {
@@ -142,7 +148,9 @@ export function EngravedLogo({
       ? "w-full max-w-[512px] aspect-square rounded-3xl"
       : size === "hero"
       ? "w-[310px] sm:w-[360px] aspect-square rounded-3xl"
-      : "w-[210px] aspect-square rounded-2xl";
+      : size === "compact"
+      ? "w-[210px] aspect-square rounded-2xl"
+      : "w-11 h-11 sm:w-12 sm:h-12 rounded-2xl shrink-0 cursor-pointer hover:scale-[1.03] active:scale-[0.98] transition-transform";
 
   return (
     <div
@@ -151,7 +159,7 @@ export function EngravedLogo({
       tabIndex={0}
       aria-label={ariaLabel}
       onKeyDown={handleKeyDown}
-      className={`relative overflow-hidden border border-slate-900/8 bg-[radial-gradient(circle_at_50%_38%,#ffffff_0%,#fafbff_66%,#f1f5f9_100%)] shadow-[0_24px_60px_-24px_rgba(15,23,42,0.14),0_1px_0_rgba(255,255,255,0.95)_inset] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-700 ${sizeClass}`}
+      className={`se-card relative overflow-hidden bg-[radial-gradient(circle_at_50%_38%,#ffffff_0%,#fafbff_66%,#f1f5f9_100%)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-700 ${sizeClass}`}
     >
       <iframe
         ref={iframeRef}
